@@ -26,9 +26,10 @@ def run_report(title, query, params=None):
             cursor.execute(query)
 
         records = cursor.fetchall()
+        headers = [column[0].replace("_", " ") for column in cursor.description]
 
         print_header(title)
-        print_table(records)
+        print_table(records, headers)
 
     except Exception as e:
 
@@ -87,7 +88,7 @@ def branch_report():
 
             Branch_ID,
             Branch_Name,
-            Branch_Location,
+            Branch_Address,
             IFSC_Code
 
         FROM Branch
@@ -765,6 +766,45 @@ def daily_withdrawal_report():
         GROUP BY DATE(Transaction_DateTime) ORDER BY Date DESC""")
 
 
+def daily_transaction_summary_report():
+    run_report("DAILY TRANSACTION SUMMARY", """
+        SELECT DATE(Transaction_DateTime) AS Date, COUNT(*) AS Transaction_Count,
+               COALESCE(SUM(Amount), 0) AS Total_Amount
+        FROM Transactions
+        WHERE Transaction_Status='Success' AND COALESCE(Reversed,0)=0
+        GROUP BY DATE(Transaction_DateTime) ORDER BY Date DESC""")
+
+
+def monthly_operational_transaction_summary_report():
+    run_report("MONTHLY TRANSACTION SUMMARY", """
+        SELECT DATE_FORMAT(Transaction_DateTime, '%Y-%m') AS Month,
+               COUNT(*) AS Transaction_Count, COALESCE(SUM(Amount), 0) AS Total_Amount
+        FROM Transactions
+        WHERE Transaction_Status='Success' AND COALESCE(Reversed,0)=0
+        GROUP BY DATE_FORMAT(Transaction_DateTime, '%Y-%m') ORDER BY Month DESC""")
+
+
+def deposit_summary_report():
+    run_report("DEPOSIT SUMMARY", """
+        SELECT COUNT(*) AS Deposit_Count, COALESCE(SUM(Amount),0) AS Total_Deposits
+        FROM Transactions WHERE Transaction_Type='Deposit' AND Transaction_Status='Success'
+          AND COALESCE(Reversed,0)=0""")
+
+
+def withdrawal_summary_report():
+    run_report("WITHDRAWAL SUMMARY", """
+        SELECT COUNT(*) AS Withdrawal_Count, COALESCE(SUM(Amount),0) AS Total_Withdrawals
+        FROM Transactions WHERE Transaction_Type='Withdrawal' AND Transaction_Status='Success'
+          AND COALESCE(Reversed,0)=0""")
+
+
+def recently_opened_accounts_report():
+    run_report("RECENTLY OPENED ACCOUNTS", """
+        SELECT Customer_ID, Customer_Name, Account_Number, Account_Type, Account_Status,
+               Account_Opening_Date FROM Customer
+        ORDER BY Account_Opening_Date DESC LIMIT 20""")
+
+
 def fund_transfer_summary_report():
     run_report("FUND TRANSFER SUMMARY", """
         SELECT DATE(Transfer_DateTime) AS Date, COUNT(*) AS Transfer_Count, SUM(Transfer_Amount) AS Total_Transferred
@@ -784,15 +824,16 @@ def account_wise_transaction_summary_report():
 
 def sql_reports_menu():
     actions = {
-        "1": top_5_transaction_customers_report, "2": top_5_balance_customers_report,
-        "3": customers_without_transactions_report, "4": daily_deposit_report,
-        "5": daily_withdrawal_report, "6": fund_transfer_summary_report,
-        "7": account_wise_transaction_summary_report,
+        "1": account_wise_transaction_summary_report, "2": branch_customer_summary_report,
+        "3": top_5_balance_customers_report, "4": customers_without_transactions_report,
+        "5": daily_transaction_summary_report, "6": monthly_operational_transaction_summary_report,
+        "7": deposit_summary_report, "8": withdrawal_summary_report,
+        "9": fund_transfer_summary_report, "10": recently_opened_accounts_report,
     }
     while True:
-        print("\nSQL OPERATIONAL REPORTS\n1. Top 5 customers by transactions\n2. Top 5 customers by balance\n3. Customers with no transactions\n4. Daily deposit report\n5. Daily withdrawal report\n6. Fund transfer summary\n7. Account-wise transaction summary\n8. Back")
+        print("\nSQL OPERATIONAL REPORTS\n1. Customer-wise transaction summary\n2. Branch-wise customer count\n3. Top customers by balance\n4. Customers with no transactions\n5. Daily transaction summary\n6. Monthly transaction summary\n7. Deposit summary\n8. Withdrawal summary\n9. Fund transfer summary\n10. Recently opened accounts\n11. Back")
         choice = input("Choice: ").strip()
-        if choice == "8": return
+        if choice == "11": return
         action = actions.get(choice)
         action() if action else print("Invalid choice.")
 

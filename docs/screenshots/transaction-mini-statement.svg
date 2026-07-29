@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="420" viewBox="0 0 1150 420">
+  <rect width="1150" height="420" fill="#101820"/><rect x="20" y="20" width="1110" height="380" rx="8" fill="#17232d" stroke="#39d98a"/>
+  <text x="50" y="65" fill="#39d98a" font-family="Consolas, monospace" font-size="23">========== MINI STATEMENT (LAST 20) ==========</text>
+  <g fill="#e6edf3" font-family="Consolas, monospace" font-size="16">
+    <text x="50" y="115">Transaction ID | Date &amp; Time         | Type (Status)       | Amount     | Available Balance</text>
+    <text x="50" y="155">28             | 2026-07-28 11:21:52 | Transfer (Success)  | Rs. 100.00 | Rs. 89200.00</text>
+    <text x="50" y="190">26             | 2026-07-28 11:11:05 | Transfer (Success)  | Rs. 100.00 | Rs. 89300.00</text>
+    <text x="50" y="225">24             | 2026-07-28 10:36:19 | Transfer (Success)  | Rs. 200.00 | Rs. 89400.00</text>
+    <text x="50" y="260">18             | 2026-07-27 11:08:45 | Transfer (Reversed) | Rs. 500.00 | Rs. 89200.00</text>
+    <text x="50" y="295">11             | 2026-07-24 09:31:41 | Transfer (Reversed) | Rs. 5000.00| Rs. 89200.00</text>
+    <text x="50" y="350" fill="#9db5c9">A Failed posting is shown with status “Failed” and its saved failure remark.</text>
+  </g>
+</svg>

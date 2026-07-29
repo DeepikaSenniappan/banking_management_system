@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470">
+  <rect width="980" height="470" fill="#101820"/>
+  <rect x="20" y="20" width="940" height="430" rx="8" fill="#17232d" stroke="#39d98a"/>
+  <text x="50" y="65" fill="#39d98a" font-family="Consolas, monospace" font-size="24">========== BANKING DASHBOARD ==========</text>
+  <g fill="#e6edf3" font-family="Consolas, monospace" font-size="19">
+    <text x="50" y="110">Total Customers             : 4</text><text x="50" y="142">Active Accounts             : 4</text>
+    <text x="50" y="174">Inactive Accounts           : 0</text><text x="50" y="206">Blocked Accounts            : 0</text>
+    <text x="50" y="238">Today's Deposits            : 0.00</text><text x="50" y="270">Today's Withdrawals         : 0.00</text>
+    <text x="50" y="302">Today's Fund Transfers      : 0.00</text><text x="50" y="334">Total Transactions          : 27</text>
+    <text x="50" y="366">Total Available Bank Balance: 551000.00</text><text x="50" y="416" fill="#9db5c9">Recent Transactions: reference, account, type, amount, status, date/time</text>
+  </g>
+</svg>

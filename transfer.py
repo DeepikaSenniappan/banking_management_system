@@ -23,6 +23,18 @@ def _record_transaction(cursor, reference, account, amount, channel, remarks, tr
         (reference, account["Account_Number"], account["Customer_ID"], transaction_type, amount, channel, remarks, transfer_reference, balance_after))
 
 
+def _print_receipt(reference, sender, receiver, amount, remarks, sender_balance, receiver_balance):
+    """Print a portable transfer receipt after the transaction has committed."""
+    print("\n========== FUND TRANSFER RECEIPT ==========")
+    print(f"Transfer reference : {reference}")
+    print(f"Sender             : {sender['Customer_Name']} ({sender['Account_Number']})")
+    print(f"Receiver           : {receiver['Customer_Name']} ({receiver['Account_Number']})")
+    print(f"Amount             : Rs. {amount:.2f}")
+    print(f"Remarks            : {remarks}")
+    print(f"Sender balance     : Rs. {sender_balance:.2f}")
+    print(f"Receiver balance   : Rs. {receiver_balance:.2f}")
+
+
 def transfer_amount():
     conn = get_connection()
     if conn is None:
@@ -72,6 +84,7 @@ def transfer_amount():
                          updated_value=f"{sender_number} debited; {receiver_number} credited")
         print(f"Fund transfer successful. Reference: {transfer_ref}")
         print(f"Updated sender balance: Rs. {sender_new_balance:.2f}; updated receiver balance: Rs. {receiver_new_balance:.2f}")
+        _print_receipt(transfer_ref, sender, receiver, amount, remarks, sender_new_balance, receiver_new_balance)
     except (ValueError, AccountNotFoundError) as error:
         conn.rollback(); print("Transfer error:", error)
     except Exception as error:

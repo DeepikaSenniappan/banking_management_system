@@ -10,7 +10,10 @@ def customer_profile():
     try:
         customer_id = input("Customer ID: ").strip()
         cursor.execute("""SELECT Customer_ID, Customer_Name, Account_Number, Account_Type, Mobile_Number,
-            Email, Balance, Last_Login_Date, Last_Transaction_Date FROM Customer WHERE Customer_ID=%s""", (customer_id,))
+            Email, Address, City, State, PIN_Code, Date_Of_Birth, Occupation, Annual_Income,
+            COALESCE(Available_Balance, Balance) AS Available_Balance, Account_Status,
+            Account_Opening_Date, Last_Updated_At, Last_Login_Date, Last_Transaction_Date
+            FROM Customer WHERE Customer_ID=%s""", (customer_id,))
         customer = cursor.fetchone()
         if not customer: print("Customer not found."); return
         account = customer['Account_Number']
@@ -30,7 +33,15 @@ def customer_profile():
             ("Customer ID", customer['Customer_ID']), ("Customer Name", customer['Customer_Name']),
             ("Account Number", account), ("Account Type", customer['Account_Type']),
             ("Mobile / Email", f"{customer['Mobile_Number']} / {customer['Email']}"),
-            ("Current Balance", f"Rs. {float(customer['Balance']):.2f}"),
+            ("Address", customer['Address'] or 'Not provided'),
+            ("City / State / PIN", f"{customer['City'] or '-'} / {customer['State'] or '-'} / {customer['PIN_Code'] or '-'}"),
+            ("Date of Birth", customer['Date_Of_Birth'] or 'Not provided'),
+            ("Occupation", customer['Occupation'] or 'Not provided'),
+            ("Annual Income", f"Rs. {float(customer['Annual_Income'] or 0):.2f}"),
+            ("Account Status", customer['Account_Status']),
+            ("Current Balance", f"Rs. {float(customer['Available_Balance'] or 0):.2f}"),
+            ("Account Created", customer['Account_Opening_Date']),
+            ("Last Updated", customer['Last_Updated_At']),
             ("Last Login Date", customer['Last_Login_Date'] or 'Not recorded'),
             ("Last Transaction Date", latest_transaction or 'No transactions'),
             ("Total Number Transactions", totals['transaction_count']),

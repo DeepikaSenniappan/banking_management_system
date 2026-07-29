@@ -16,15 +16,27 @@ def _show(query, params=()):
     finally: cursor.close(); conn.close()
 
 
-def view_all_transactions(): _show("SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, Transaction_Status, Reversed, Transaction_DateTime FROM Transactions ORDER BY Transaction_DateTime DESC LIMIT 50")
-def search_by_account(): _show("SELECT Transaction_Reference_Number, Transaction_Type, Amount, Transaction_Status, Reversed, Transaction_DateTime FROM Transactions WHERE Account_Number=%s ORDER BY Transaction_DateTime DESC", (input("Account number: ").strip(),))
-def search_by_reference_number(): _show("SELECT * FROM Transactions WHERE Transaction_Reference_Number=%s", (input("Reference number: ").strip(),))
-def transactions_between_dates(): _show("SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, Transaction_Status, Transaction_DateTime FROM Transactions WHERE Transaction_DateTime >= %s AND Transaction_DateTime < DATE_ADD(%s, INTERVAL 1 DAY) ORDER BY Transaction_DateTime DESC", (input("From YYYY-MM-DD: ").strip(), input("To YYYY-MM-DD: ").strip()))
-def failed_transaction_history(): _show("SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, Transaction_Remarks, Transaction_DateTime FROM Transactions WHERE Transaction_Status='Failed' ORDER BY Transaction_DateTime DESC")
+STATUS_SQL = "CASE WHEN COALESCE(Reversed, 0)=1 THEN 'Reversed' ELSE Transaction_Status END"
+
+
+def view_all_transactions():
+    _show(f"SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, {STATUS_SQL} AS Status, Transaction_Remarks, Transaction_DateTime FROM Transactions ORDER BY Transaction_DateTime DESC, Transaction_ID DESC LIMIT 50")
+
+
+def search_by_account():
+    _show(f"SELECT Transaction_Reference_Number, Transaction_Type, Amount, {STATUS_SQL} AS Status, Transaction_Remarks, Transaction_DateTime FROM Transactions WHERE Account_Number=%s ORDER BY Transaction_DateTime DESC, Transaction_ID DESC", (input("Account number: ").strip(),))
+def search_by_reference_number():
+    _show(f"SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, {STATUS_SQL} AS Status, Transaction_Remarks, Transaction_DateTime, Balance_After_Transaction FROM Transactions WHERE Transaction_Reference_Number=%s", (input("Reference number: ").strip(),))
+def transactions_between_dates():
+    _show(f"SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, {STATUS_SQL} AS Status, Transaction_Remarks, Transaction_DateTime FROM Transactions WHERE Transaction_DateTime >= %s AND Transaction_DateTime < DATE_ADD(%s, INTERVAL 1 DAY) ORDER BY Transaction_DateTime DESC, Transaction_ID DESC", (input("From YYYY-MM-DD: ").strip(), input("To YYYY-MM-DD: ").strip()))
+
+
+def failed_transaction_history():
+    _show("SELECT Transaction_Reference_Number, Account_Number, Transaction_Type, Amount, Transaction_Status, Transaction_Remarks, Transaction_DateTime FROM Transactions WHERE Transaction_Status='Failed' ORDER BY Transaction_DateTime DESC, Transaction_ID DESC")
 
 
 def mini_statement():
-    """Show the newest ten postings, including the saved balance after each posting."""
+    """Show the newest 20 postings, including the saved balance after each posting."""
     conn = get_connection()
     if conn is None:
         return
@@ -39,18 +51,22 @@ def mini_statement():
         cursor.execute("""SELECT Transaction_ID, Transaction_Reference_Number, Transaction_DateTime,
             Transaction_Type, Amount, Transaction_Status, COALESCE(Reversed, 0) AS Reversed,
             Balance_After_Transaction FROM Transactions WHERE Account_Number=%s
-            ORDER BY Transaction_DateTime DESC, Transaction_ID DESC LIMIT 10""", (account,))
+            ORDER BY Transaction_DateTime DESC, Transaction_ID DESC LIMIT 20""", (account,))
         rows = cursor.fetchall()
         if not rows:
             print("No transactions are available for this account.")
             return
         fallback = float(customer["Available_Balance"] if customer["Available_Balance"] is not None else customer["Balance"])
-        print("\n========== MINI STATEMENT (LAST 10) ==========")
-        print("Transaction ID | Date & Time | Type | Amount | Available Balance")
+        print("\n========== MINI STATEMENT (LAST 20) ==========")
+        print("Transaction ID | Date & Time | Type (Status) | Amount | Available Balance")
         for row in rows:
             balance = fallback if row["Balance_After_Transaction"] is None else float(row["Balance_After_Transaction"])
-            status = " (Reversed)" if row["Reversed"] else ""
-            print(f"{row['Transaction_ID']} | {row['Transaction_DateTime']} | {row['Transaction_Type']}{status} | Rs. {float(row['Amount']):.2f} | Rs. {balance:.2f}")
+            # Older databases store Reversed as the strings "Yes" / "No".
+            # bool("No") is True in Python, so normalize the legacy value.
+            reversed_value = str(row["Reversed"] or "").strip().lower()
+            is_reversed = reversed_value in {"1", "true", "yes"}
+            status = "Reversed" if is_reversed else row["Transaction_Status"]
+            print(f"{row['Transaction_ID']} | {row['Transaction_DateTime']} | {row['Transaction_Type']} ({status}) | Rs. {float(row['Amount']):.2f} | Rs. {balance:.2f}")
     except Exception as error:
         print("Mini statement error:", error)
     finally:
@@ -181,7 +197,7 @@ def transaction_menu():
         print_menu("TRANSACTION HISTORY", [
             (1, "Recent transactions"), (2, "By account"), (3, "By reference"),
             (4, "Date range"), (5, "Failed history"), (6, "Reverse latest successful transaction"),
-            (7, "Mini statement (last 10)"), (8, "Customer transaction summary"),
+            (7, "Mini statement (last 20)"), (8, "Customer transaction summary"),
         ])
         choice = input("Choice: ").strip()
         if choice == "9": return

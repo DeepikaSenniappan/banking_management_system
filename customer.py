@@ -2,6 +2,7 @@ from audit import log_audit_action
 from database import get_connection
 from validations import (
     validate_name,
+    validate_required,
     validate_account_number,
     check_duplicate_account,
     check_duplicate_mobile,
@@ -12,6 +13,8 @@ from validations import (
     validate_pan,
     validate_aadhaar,
     validate_annual_income,
+    validate_date_of_birth,
+    validate_pin_code,
     validate_kyc_status,
     check_duplicate_pan,
     check_duplicate_aadhaar
@@ -34,10 +37,15 @@ def _print_customer_record(customer):
     print(f"Account Status   : {customer[8]}")
     print(f"Aadhaar Number   : {customer[9]}")
     print(f"PAN Number       : {customer[10]}")
-    print(f"Occupation       : {customer[11]}")
-    print(f"Annual Income    : {format_currency(customer[12])}")
-    print(f"Nominee          : {customer[13]}")
-    print(f"KYC Status       : {customer[14]}")
+    print(f"Date of Birth    : {customer[11]}")
+    print(f"Occupation       : {customer[12]}")
+    print(f"Annual Income    : {format_currency(customer[13])}")
+    print(f"City / State     : {customer[14]} / {customer[15]}")
+    print(f"PIN Code         : {customer[16]}")
+    print(f"Nominee          : {customer[17]}")
+    print(f"KYC Status       : {customer[18]}")
+    print(f"Account Created  : {customer[19]}")
+    print(f"Last Updated     : {customer[20]}")
 
 
 def add_customer():
@@ -68,7 +76,7 @@ def add_customer():
         email = input("Enter Email : ").strip()
         validate_email(email)
 
-        address = input("Enter Address : ").strip()
+        address = validate_required(input("Enter Address : "), "Address")
 
         aadhaar = input("Enter Aadhaar Number : ").strip()
         validate_aadhaar(aadhaar)
@@ -84,10 +92,15 @@ def add_customer():
             print("PAN Number already exists.")
             return
 
-        occupation = input("Enter Occupation : ").strip()
+        occupation = validate_required(input("Enter Occupation : "), "Occupation")
+        date_of_birth = validate_date_of_birth(input("Enter Date of Birth (YYYY-MM-DD) : ").strip())
 
         annual_income = input("Enter Annual Income : ").strip()
         annual_income = validate_annual_income(annual_income)
+
+        city = validate_required(input("Enter City : "), "City")
+        state = validate_required(input("Enter State : "), "State")
+        pin_code = validate_pin_code(input("Enter PIN Code : ").strip())
 
         nominee = input("Nominee Available (Yes/No) : ").strip().title()
 
@@ -103,14 +116,15 @@ def add_customer():
         cursor.execute(
             """
             INSERT INTO Customer
-            (Customer_Name, Account_Number, Account_Type, Mobile_Number, Email, Address, Balance, Available_Balance, Account_Status,Aadhaar_Number,PAN_Number,Occupation,Annual_Income,Nominee_Available,KYC_Status)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Active',%s,%s,%s,%s,%s,%s)
+            (Customer_Name, Account_Number, Account_Type, Mobile_Number, Email, Address, Balance, Available_Balance, Account_Status, Aadhaar_Number, PAN_Number, Date_Of_Birth, Occupation, Annual_Income, City, State, PIN_Code, Nominee_Available, KYC_Status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Active', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
-            (name, account_number, account_type.title(), phone, email, address, float(balance),float(balance),aadhaar,pan,occupation,annual_income,nominee,kyc)
+            (name, account_number, account_type.title(), phone, email, address, float(balance), float(balance), aadhaar, pan, date_of_birth, occupation, annual_income, city, state, pin_code, nominee, kyc)
         )
         conn.commit()
 
-        log_audit_action("Add", "Customer", account_number)
+        log_audit_action("Customer", "Customer Creation", account_number,
+                         "New customer profile created")
         print("\nCustomer Added Successfully.")
 
     except (ValueError, DuplicateCustomerError) as e:
@@ -148,10 +162,16 @@ def view_customers():
                 Account_Status,
                 Aadhaar_Number,
                 PAN_Number,
+                Date_Of_Birth,
                 Occupation,
                 Annual_Income,
+                City,
+                State,
+                PIN_Code,
                 Nominee_Available,
-                KYC_Status
+                KYC_Status,
+                Account_Opening_Date,
+                Last_Updated_At
             FROM Customer
             ORDER BY Customer_ID
             """
@@ -213,8 +233,9 @@ def search_customer():
             query = """
             SELECT c.Customer_ID, c.Customer_Name, c.Account_Number, c.Account_Type,
                 c.Mobile_Number, c.Email, c.Address, c.Balance, c.Account_Status,
-                c.Aadhaar_Number, c.PAN_Number, c.Occupation, c.Annual_Income,
-                c.Nominee_Available, c.KYC_Status
+                c.Aadhaar_Number, c.PAN_Number, c.Date_Of_Birth, c.Occupation, c.Annual_Income,
+                c.City, c.State, c.PIN_Code, c.Nominee_Available, c.KYC_Status,
+                c.Account_Opening_Date, c.Last_Updated_At
             FROM Customer c JOIN Transactions t ON t.Account_Number=c.Account_Number
             WHERE t.Transaction_Reference_Number LIKE %s ORDER BY c.Customer_ID
             """
@@ -232,10 +253,16 @@ def search_customer():
                 Account_Status,
                 Aadhaar_Number,
                 PAN_Number,
+                Date_Of_Birth,
                 Occupation,
                 Annual_Income,
+                City,
+                State,
+                PIN_Code,
                 Nominee_Available,
-                KYC_Status
+                KYC_Status,
+                Account_Opening_Date,
+                Last_Updated_At
             FROM Customer
             WHERE {search_map[choice]} LIKE %s
             ORDER BY Customer_ID
@@ -290,7 +317,11 @@ def update_customer():
             Occupation,
             Annual_Income,
             Nominee_Available,
-            KYC_Status
+            KYC_Status,
+            Date_Of_Birth,
+            City,
+            State,
+            PIN_Code
         FROM Customer
         WHERE Account_Number=%s
         """, (account_number,))
@@ -315,6 +346,10 @@ def update_customer():
         annual_income = input(f"Annual Income ({customer[8]}) : ").strip()
         nominee = input(f"Nominee Available ({customer[9]}) [Yes/No] : ").strip()
         kyc = input(f"KYC Status ({customer[10]}) [Pending/Verified/Rejected] : ").strip()
+        date_of_birth = input(f"Date of Birth ({customer[11]}) [YYYY-MM-DD] : ").strip()
+        city = input(f"City ({customer[12]}) : ").strip()
+        state = input(f"State ({customer[13]}) : ").strip()
+        pin_code = input(f"PIN Code ({customer[14]}) : ").strip()
 
         name = customer[0] if name == "" else validate_name(name)
 
@@ -359,6 +394,10 @@ def update_customer():
             return
 
         kyc = customer[10] if kyc == "" else validate_kyc_status(kyc)
+        date_of_birth = customer[11] if date_of_birth == "" else validate_date_of_birth(date_of_birth)
+        city = customer[12] if city == "" else city
+        state = customer[13] if state == "" else state
+        pin_code = customer[14] if pin_code == "" else validate_pin_code(pin_code)
 
         cursor.execute("""
         UPDATE Customer
@@ -373,7 +412,11 @@ def update_customer():
             Occupation=%s,
             Annual_Income=%s,
             Nominee_Available=%s,
-            KYC_Status=%s
+            KYC_Status=%s,
+            Date_Of_Birth=%s,
+            City=%s,
+            State=%s,
+            PIN_Code=%s
         WHERE Account_Number=%s
         """, (
             name,
@@ -387,6 +430,10 @@ def update_customer():
             annual_income,
             nominee,
             kyc,
+            date_of_birth,
+            city,
+            state,
+            pin_code,
             account_number
         ))
 
@@ -457,7 +504,8 @@ def delete_customer():
         cursor.execute("DELETE FROM Customer WHERE Account_Number=%s", (account_number,))
         conn.commit()
 
-        log_audit_action("Delete", "Customer", account_number)
+        log_audit_action("Customer", "Customer Deletion", account_number,
+                         "Customer profile deleted")
         print("Customer Deleted Successfully.")
 
     except Exception as e:
@@ -546,14 +594,16 @@ def customer_profile_summary():
     try:
         account = input("Enter Account Number: ").strip()
         cursor.execute("""SELECT c.Customer_ID, c.Customer_Name, c.Account_Number, c.Account_Type,
-            c.Available_Balance, c.KYC_Status, c.Nominee_Available, c.Account_Status, c.Is_Frozen,
-            b.Branch_Name FROM Customer c LEFT JOIN Branch b ON b.Branch_ID=c.Branch_ID
+            c.Mobile_Number, c.Email, c.Address, c.City, c.State, c.PIN_Code, c.Date_Of_Birth,
+            c.Occupation, c.Annual_Income, c.Available_Balance, c.KYC_Status, c.Nominee_Available,
+            c.Account_Status, c.Is_Frozen, c.Account_Opening_Date, c.Last_Updated_At, b.Branch_Name
+            FROM Customer c LEFT JOIN Branch b ON b.Branch_ID=c.Branch_ID
             WHERE c.Account_Number=%s""", (account,))
         row = cursor.fetchone()
         if not row:
             print("Customer not found.")
             return
-        labels = ("Customer ID", "Name", "Account", "Type", "Available balance", "KYC", "Nominee", "Status", "Frozen", "Branch")
+        labels = ("Customer ID", "Name", "Account", "Type", "Mobile", "Email", "Address", "City", "State", "PIN code", "Date of birth", "Occupation", "Annual income", "Available balance", "KYC", "Nominee", "Status", "Frozen", "Account created", "Last updated", "Branch")
         print("\n========== CUSTOMER PROFILE SUMMARY ==========")
         for label, value in zip(labels, row):
             print(f"{label:<20}: {value}")

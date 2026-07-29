@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="530" viewBox="0 0 980 530">
+  <rect width="980" height="530" fill="#101820"/><rect x="20" y="20" width="940" height="490" rx="8" fill="#17232d" stroke="#39d98a"/>
+  <text x="50" y="65" fill="#39d98a" font-family="Consolas, monospace" font-size="24">========== CUSTOMER PROFILE ==========</text>
+  <g fill="#e6edf3" font-family="Consolas, monospace" font-size="18">
+    <text x="50" y="110">Customer ID               : 2</text><text x="50" y="140">Customer Name             : deepika</text>
+    <text x="50" y="170">Account Number            : 1000000002</text><text x="50" y="200">Account Type              : Savings</text>
+    <text x="50" y="230">Mobile / Email            : 9992 / deepika@gmial.com</text><text x="50" y="260">Address                   : Not provided</text>
+    <text x="50" y="290">City / State / PIN        : - / - / -</text><text x="50" y="320">Date of Birth             : Not provided</text>
+    <text x="50" y="350">Occupation                : Not provided</text><text x="50" y="380">Annual Income             : Rs. 0.00</text>
+    <text x="50" y="410">Account Status            : Active</text><text x="50" y="440">Account Created           : 2026-07-23</text>
+    <text x="50" y="470">Last Updated              : 2026-07-29 09:12:36</text>
+  </g>
+</svg>

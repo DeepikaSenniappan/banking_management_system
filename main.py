@@ -13,6 +13,7 @@ from employee import employee_menu
 from statement import statement_menu
 from profile import profile_menu
 from utils import print_menu
+from audit import log_audit_action
 
 
 # ==========================================
@@ -20,6 +21,10 @@ from utils import print_menu
 # ==========================================
 
 def main():
+
+    # The console application has no credential screen yet; record its session
+    # start as a system login activity so the audit trail remains complete.
+    log_audit_action("Authentication", "Login Activity", "System", "Banking application session started")
 
     while True:
 

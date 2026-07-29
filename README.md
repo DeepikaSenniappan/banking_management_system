@@ -1,5 +1,9 @@
 # Banking Management System
 
+> For the complete database schema, relationships, workflows, module details,
+> validation rules, exception approach and console captures, see
+> [DOCUMENTATION.md](DOCUMENTATION.md).
+
 ## Overview
 
 A console-based Banking Management System developed using **Python** and
@@ -213,6 +217,53 @@ directly in MySQL to generate the advanced operational reports.
 -   ATM Module
 -   Internet Banking
 -   Backup & Restore
+
+## Module 1–10 Enhancement Notes
+
+Customer profiles include DOB, occupation, annual income, city, state, PIN code,
+account-opening time, and automatic last-update time. Profile updates accept blank
+values to retain fields, making selected-field changes safe and simple.
+
+Transactions retain a unique reference, status, remarks, timestamp, and saved balance
+after posting. Reference search is available, and the mini statement shows the latest
+20 postings per customer. Transfers preview the sender balance and receiver details,
+require confirmation, save remarks, update both balances atomically, and print a
+receipt after commit.
+
+Beneficiaries support editing, favourite marking, active/inactive status filtering, and
+duplicate account-number prevention. The dashboard reports total customers; active,
+inactive and blocked accounts; today's deposits, withdrawals and transfers; total
+transactions; total available balance; and recent postings.
+
+### Database Schema and Relationships
+
+`Customer` contains account and complete profile data. `Transactions` stores every
+financial posting. `Transfer_History` groups transfer debit/credit postings by transfer
+reference. `Beneficiary` belongs to a customer. `Audit_Log` stores the user, module,
+action, date/time, reference and remarks. Main relationships are `Branch 1:N Customer`,
+`Customer 1:N Transactions`, and `Customer 1:N Beneficiary`.
+
+### Application Workflow
+
+1. Create a validated customer profile.
+2. Update only fields that need changing, leaving other prompts blank.
+3. Process deposits, withdrawals, and transfers only for active, unfrozen accounts.
+4. Review dashboard, transaction history, audit trail, and reports.
+
+### SQL Reports, Validation, and Exceptions
+
+`sql_reports.sql` provides customer-wise transaction summaries, branch-wise customer
+counts, top balances, customers without transactions, daily/monthly summaries,
+deposit/withdrawal/fund-transfer summaries, and recently opened accounts. Validation
+in `validations.py` covers mandatory input, email/mobile/PAN/PIN formats, duplicate
+account/PAN/beneficiary checks, and balances. Database operations use parameterized
+queries with commit/rollback blocks and user-friendly validation and processing errors.
+
+### Screenshots
+
+As this is a console application, capture the customer profile, transfer confirmation
+and receipt, dashboard, and transaction history after entering sample data for the
+project submission.
 
 ## Author
 

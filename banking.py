@@ -14,10 +14,31 @@ def _account(cursor, account_number):
     return cursor.fetchone()
 
 
+def _record_failed_attempt(cursor, kind, account_number, account, amount, reason):
+    """Persist a rejected deposit/withdrawal when the account is known.
+
+    This makes the Failed status visible in transaction history without
+    changing an account balance.
+    """
+    if not account:
+        return None
+    reference = generate_reference("FAIL-DEP" if kind == "Deposit" else "FAIL-WDR")
+    cursor.execute("""INSERT INTO Transactions
+        (Transaction_Reference_Number, Account_Number, Customer_ID, Transaction_Type, Amount,
+         Transaction_Status, Transaction_Channel, Transaction_Remarks, Balance_After_Transaction)
+        VALUES (%s,%s,%s,%s,%s,'Failed','System',%s,%s)""",
+        (reference, account_number, account[0], kind, amount or 0,
+         str(reason)[:255], account[3] if account[3] is not None else account[2]))
+    return reference
+
+
 def _post_transaction(kind):
     conn = get_connection()
     if conn is None: return
     cursor = conn.cursor()
+    account_number = ""
+    account = None
+    amount = None
     try:
         account_number = validate_account_number(input("Enter Account Number: ").strip())
         account = _account(cursor, account_number)
@@ -43,9 +64,19 @@ def _post_transaction(kind):
         conn.commit(); log_audit_action("Transaction", kind, reference, remarks)
         print(f"{kind} successful. Reference: {reference}; available balance: {new_balance:.2f}")
     except (ValueError, AccountNotFoundError) as error:
-        conn.rollback(); print("Transaction error:", error)
+        conn.rollback()
+        failed_reference = _record_failed_attempt(cursor, kind, account_number, account, amount, error)
+        if failed_reference:
+            conn.commit()
+            log_audit_action("Transaction", f"{kind} Failed", failed_reference, str(error))
+        print("Transaction error:", error)
     except Exception as error:
-        conn.rollback(); print("Transaction processing error:", TransactionProcessingError(str(error)))
+        conn.rollback()
+        failed_reference = _record_failed_attempt(cursor, kind, account_number, account, amount, error)
+        if failed_reference:
+            conn.commit()
+            log_audit_action("Transaction", f"{kind} Failed", failed_reference, str(error))
+        print("Transaction processing error:", TransactionProcessingError(str(error)))
     finally: cursor.close(); conn.close()
 
 

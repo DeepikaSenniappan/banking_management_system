@@ -77,3 +77,19 @@ GROUP BY DATE(Transaction_DateTime) ORDER BY transaction_date DESC;
 SELECT c.Account_Number, c.Customer_Name, COUNT(t.Transaction_ID) AS total_transactions
 FROM Customer c LEFT JOIN Transactions t ON t.Account_Number=c.Account_Number
 GROUP BY c.Account_Number, c.Customer_Name ORDER BY total_transactions DESC, c.Account_Number;
+
+-- Branch-wise customer count
+SELECT b.Branch_ID, b.Branch_Name, COUNT(c.Customer_ID) AS customer_count
+FROM Branch b LEFT JOIN Customer c ON c.Branch_ID=b.Branch_ID
+GROUP BY b.Branch_ID, b.Branch_Name ORDER BY customer_count DESC, b.Branch_Name;
+
+-- Monthly transaction summary
+SELECT DATE_FORMAT(Transaction_DateTime, '%Y-%m') AS transaction_month,
+       COUNT(*) AS transaction_count, COALESCE(SUM(Amount),0) AS transaction_amount
+FROM Transactions
+WHERE Transaction_Status='Success' AND COALESCE(Reversed,0)=0
+GROUP BY DATE_FORMAT(Transaction_DateTime, '%Y-%m') ORDER BY transaction_month DESC;
+
+-- Recently opened accounts
+SELECT Customer_ID, Customer_Name, Account_Number, Account_Type, Account_Status, Account_Opening_Date
+FROM Customer ORDER BY Account_Opening_Date DESC LIMIT 20;

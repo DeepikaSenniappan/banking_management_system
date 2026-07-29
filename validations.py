@@ -1,4 +1,5 @@
 import re
+from datetime import date, datetime
 
 
 # ==========================================
@@ -125,6 +126,13 @@ def validate_name(name):
     return name.strip()
 
 
+def validate_required(value, field_name):
+    value = str(value).strip()
+    if not value:
+        raise ValueError(f"{field_name} is required.")
+    return value
+
+
 def validate_account_number(account_number):
     if not re.fullmatch(r"[A-Za-z0-9]{8,30}", account_number):
         raise ValueError("Account number must contain 8 to 30 letters or digits.")
@@ -153,6 +161,23 @@ def validate_opening_balance(balance):
 
 def validate_annual_income(income):
     return validate_opening_balance(income)
+
+
+def validate_date_of_birth(value):
+    """Accept an ISO date and ensure it represents a past date."""
+    try:
+        dob = datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError as error:
+        raise ValueError("Date of birth must use YYYY-MM-DD format.") from error
+    if dob >= date.today():
+        raise ValueError("Date of birth must be in the past.")
+    return dob
+
+
+def validate_pin_code(value):
+    if not re.fullmatch(r"\d{6}", value.strip()):
+        raise ValueError("PIN code must contain exactly 6 digits.")
+    return value.strip()
 
 
 def validate_kyc_status(status):

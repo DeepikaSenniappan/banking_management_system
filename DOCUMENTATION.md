@@ -12,6 +12,7 @@ This is a Python and MySQL console application for customer, account, transactio
 | `Transactions` | Deposit, withdrawal, transfer, failure and reversal postings | reference number, account, type, amount, status, remarks, timestamp, balance after transaction |
 | `Transfer_History` | One business-level record per fund transfer | transfer reference, sender, receiver, amount, remarks, timestamp |
 | `Beneficiary` | Saved payees for a customer | customer, beneficiary account, bank, IFSC, favourite, status |
+| `Scheduled_Transaction` | Future deposit, withdrawal or fund-transfer instruction | schedule ID, customer, source account, type, beneficiary, amount, scheduled date, status, cancellation/execution dates |
 | `Branch` | Branch master data | branch ID, name, IFSC, address |
 | `Audit_Log` | User activity trail | user, module, action, reference, remarks, date/time |
 | `Account_Status_History` | Account status change history | account, previous/new status, remarks, timestamp |
@@ -25,6 +26,7 @@ erDiagram
     BRANCH ||--o{ CUSTOMER : serves
     CUSTOMER ||--o{ TRANSACTIONS : owns
     CUSTOMER ||--o{ BENEFICIARY : saves
+    CUSTOMER ||--o{ SCHEDULED_TRANSACTION : schedules
     CUSTOMER ||--o{ ACCOUNT_STATUS_HISTORY : changes
     CUSTOMER ||--o{ TRANSFER_HISTORY : sends_or_receives
     CUSTOMER ||--o{ AUDIT_LOG : generates
@@ -41,6 +43,8 @@ erDiagram
 5. Select sender, receiver, amount, channel and remarks for a transfer; review the confirmation screen before approving it.
 6. Use transaction history for status/reference searches and the latest 20 postings per customer.
 7. View the dashboard, reports and audit log for operational monitoring.
+8. Use **Scheduled Transactions** to create, view, update or cancel future transactions.
+9. Select **Process today's scheduled transactions** to execute all pending schedules due today.
 
 ## 5. Folder Structure
 
@@ -54,6 +58,7 @@ BANKING MANAGEMENT SYSTEM/
 ├── transaction.py             # History, reference search and reversals
 ├── beneficiary.py             # Beneficiary CRUD and status controls
 ├── dashboard.py               # Banking dashboard metrics
+├── scheduled_transaction.py   # Scheduled transaction service and SQL repository
 ├── reports.py                 # Console reports and report menu
 ├── sql_reports.sql            # Executable operational SQL report pack
 ├── audit.py                   # Audit logging and reference generation
@@ -73,7 +78,8 @@ BANKING MANAGEMENT SYSTEM/
 | Transactions | Unique references, automatic timestamps, remarks, Success/Failed/Reversed status, reference search, latest 20 transactions |
 | Beneficiary | Add/edit, favourites, Active/Inactive filtering, duplicate prevention |
 | Fund Transfer | Balance/receiver preview, confirmation, remarks, atomic balance update and receipt |
-| Dashboard | Customer/account counts, today’s activity, available bank balance and recent transactions |
+| Scheduled Transactions | Schedule deposits, withdrawals and transfers; search/filter, update/cancel pending items, and execute today's due schedules |
+| Dashboard | Customer/account counts, today's activity, scheduled-transaction counts, available bank balance and recent transactions |
 | Reports | Customer, branch, balance, transaction, deposit, withdrawal, transfer and account-opening reports |
 | Audit | Login, customer, transaction, transfer, beneficiary and account-status activity logs |
 
@@ -91,8 +97,17 @@ BANKING MANAGEMENT SYSTEM/
 8. Withdrawal Summary
 9. Fund Transfer Summary
 10. Recently Opened Accounts
+11. Pending Scheduled Transactions
+12. Executed Scheduled Transactions
+13. Cancelled Scheduled Transactions
+14. Customer-wise Scheduled Transactions
+15. Today's Scheduled Transactions
+16. Monthly Scheduled Transaction Summary
 
 The same reports are available in the app through `Reports → SQL Operational Reports`.
+
+The scheduled-transaction reports (items 11-16) are provided in
+`sql_reports.sql` for direct execution in MySQL.
 
 ## 8. Validation Rules
 
@@ -105,12 +120,34 @@ The same reports are available in the app through `Reports → SQL Operational R
 | Transactions | Amount must be positive; inactive, blocked and frozen accounts cannot transact. |
 | Transfers | Sender and receiver must differ; the sender must have sufficient balance after minimum-balance rules. |
 | Beneficiaries | A customer cannot add their own account or the same beneficiary account twice. |
+| Scheduled transactions | Scheduled date cannot be in the past and amount must be greater than zero. Customer ID and source account must exist and match. |
+| Scheduled transfers | A beneficiary account is required, must exist, and must differ from the source account. |
+| Schedule lifecycle | Only `Pending` items may be updated or cancelled. Executed items cannot be edited or deleted. |
 
 ## 9. Exception Handling Approach
 
 Database work uses parameterized queries, `commit()` for success and `rollback()` for errors. Validation errors are shown as clear console messages. Custom exceptions in `exceptions.py` distinguish invalid accounts, insufficient balance, duplicate customers and processing failures. Failed deposit/withdrawal attempts for known accounts are written to `Transactions` with status `Failed`; balance changes occur only after successful validation.
 
-## 10. Screenshots of Major Functionalities
+### Scheduled Transaction Exception Handling
+
+The scheduled-transaction repository keeps SQL statements separate from business
+rules. It reports invalid customer IDs, invalid account numbers, invalid dates,
+invalid amounts, duplicate database values, and database connection errors.
+During processing, each due schedule is committed independently: a failure rolls
+back only that schedule, leaves it `Pending`, and allows the remaining due
+schedules to continue.
+
+## 10. Scheduled Transaction Lifecycle
+
+1. Create a `Pending` schedule for a valid customer/account and a date that is today or later.
+2. Optionally update its amount, scheduled date or remarks while it remains pending.
+3. Cancel a pending item when it is no longer required; `Cancellation_Date` is saved.
+4. Process pending records where `Scheduled_Date = CURDATE()`.
+5. A successful posting updates customer balance(s), writes `Transactions` history,
+   writes `Transfer_History` for fund transfers, and marks the schedule `Executed`
+   with `Executed_Date`.
+
+## 11. Screenshots of Major Functionalities
 
 The following captures use the project’s existing test data and show the console output users receive.
 

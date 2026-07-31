@@ -77,6 +77,15 @@ analytics, and banking workflows.
 -   FD Statistics
 -   Nominee, interest payout type, auto-renewal, early closure and penalty fields
 
+### Scheduled Transactions
+
+-   Schedule future or same-day deposits, withdrawals and fund transfers
+-   View all schedules; search by Schedule ID; filter by status or scheduled date
+-   Update the amount, date and remarks of pending schedules
+-   Cancel pending schedules with a recorded cancellation date
+-   Process today's pending schedules to update balances, transaction history and execution status
+-   Prevent past dates, non-positive amounts, invalid customers/accounts, missing fund-transfer beneficiaries, and editing executed schedules
+
 ### Reports
 
 -   Customer Report
@@ -108,6 +117,7 @@ analytics, and banking workflows.
 -   Total Fixed Deposits
 -   Total FD Amount
 -   Last 10 Transactions
+-   Scheduled-transaction totals, status counts and today's scheduled count
 
 ### Validations
 
@@ -125,6 +135,8 @@ analytics, and banking workflows.
 -   Duplicate account-number prevention
 -   Invalid account and transaction amount checks
 -   Inactive, blocked, and frozen account transaction prevention
+-   Scheduled date must not be in the past; scheduled amounts must be greater than zero
+-   Scheduled fund transfers require an existing beneficiary account
 
 ### Audit
 
@@ -138,6 +150,7 @@ analytics, and banking workflows.
 -   Invalid account numbers and transaction amounts
 -   Duplicate customer/account records
 -   Deposit, withdrawal, and fund-transfer processing errors
+-   Invalid scheduled customer, account, date, amount and duplicate schedule-data errors
 
 ## Project Structure
 
@@ -152,6 +165,7 @@ analytics, and banking workflows.
     reports.py
     reports_phase3.py
     dashboard.py
+    scheduled_transaction.py
     audit.py
     validations.py
 
@@ -167,12 +181,16 @@ analytics, and banking workflows.
 -   Nominee
 -   Audit_Log
 -   Beneficiary, Employee, Account_Status_History, Loan_History, FD_Renewal_History
+-   Scheduled_Transaction
 
 ## Data model and workflow
 
 `Branch 1—N Customer`, `Customer 1—N Transactions/Loans/Fixed Deposits/Beneficiaries`,
 and `Loan 1—N Loan_History`. Account status changes are recorded in
 `Account_Status_History`; operational actions are recorded in `Audit_Log`.
+
+Each customer can own multiple scheduled transactions. For a scheduled fund
+transfer, `Beneficiary_Account` identifies the destination account.
 
 The application uses parameterized MySQL queries. PAN, Aadhaar, account number,
 branch name/IFSC and transaction reference are unique where legacy data permits;
@@ -188,6 +206,16 @@ Core modules: `customer.py`, `banking.py`, `transaction.py`, `beneficiary.py`,
 `reports.py`. `database.py` owns idempotent schema migrations, while `audit.py`
 and `validations.py` provide shared utilities. Run the queries in `sql_reports.sql`
 directly in MySQL to generate the advanced operational reports.
+
+### Scheduled Transaction Processing
+
+Schedules are created with `Pending` status and can be edited or cancelled only
+while pending. Select **Scheduled Transactions -> Process today's scheduled
+transactions** to process records due today. A successful item updates the account
+balance, writes transaction history (and transfer history for fund transfers), and
+is marked `Executed`. A failed item remains `Pending` so it can be corrected and
+retried. Cancellation stores `Cancellation_Date` and changes the status to
+`Cancelled`.
 
 ## Installation
 

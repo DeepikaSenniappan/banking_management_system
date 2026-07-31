@@ -12,6 +12,7 @@ from branch import branch_menu
 from employee import employee_menu
 from statement import statement_menu
 from profile import profile_menu
+from scheduled_transaction import scheduled_transaction_menu
 from utils import print_menu
 from audit import log_audit_action
 
@@ -35,7 +36,7 @@ def main():
             (8, "Advanced Reports"), (9, "Dashboard"),
             (10, "Beneficiary Management"), (11, "Branch Management"),
             (12, "Employee Management"), (13, "Account Statement"),
-            (14, "Customer Profile"),
+            (14, "Customer Profile"), (15, "Scheduled Transactions"),
         ], back_label="Exit")
 
         choice = input("\nEnter Your Choice : ").strip()
@@ -78,6 +79,8 @@ def main():
         elif choice == "14":
             profile_menu()
         elif choice == "15":
+            scheduled_transaction_menu()
+        elif choice == "16":
             print("\nThank you for using Banking Management System.")
             break
 

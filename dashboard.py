@@ -16,6 +16,11 @@ def banking_dashboard():
             "Today's Fund Transfers": "SELECT COALESCE(SUM(Transfer_Amount),0) FROM Transfer_History WHERE DATE(Transfer_DateTime)=CURDATE()",
             "Total Transactions": "SELECT COUNT(*) FROM Transactions",
             "Total Available Bank Balance": "SELECT COALESCE(SUM(Available_Balance),0) FROM Customer",
+            "Total Scheduled Transactions": "SELECT COUNT(*) FROM Scheduled_Transaction",
+            "Pending Scheduled Transactions": "SELECT COUNT(*) FROM Scheduled_Transaction WHERE Status='Pending'",
+            "Executed Scheduled Transactions": "SELECT COUNT(*) FROM Scheduled_Transaction WHERE Status='Executed'",
+            "Cancelled Scheduled Transactions": "SELECT COUNT(*) FROM Scheduled_Transaction WHERE Status='Cancelled'",
+            "Today's Scheduled Transactions": "SELECT COUNT(*) FROM Scheduled_Transaction WHERE Scheduled_Date=CURDATE()",
         }
         print("\n========== BANKING DASHBOARD ==========")
         for title, query in metrics.items(): cursor.execute(query); print(f"{title:<28}: {cursor.fetchone()[0]}")

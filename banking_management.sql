@@ -58,3 +58,20 @@ CREATE TABLE IF NOT EXISTS Audit_Log (
     Updated_Value TEXT DEFAULT NULL,
     Action_DateTime DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS Scheduled_Transaction (
+    Schedule_ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    Customer_ID BIGINT NOT NULL,
+    Account_Number VARCHAR(30) NOT NULL,
+    Transaction_Type VARCHAR(20) NOT NULL,
+    Beneficiary_Account VARCHAR(30) DEFAULT NULL,
+    Amount DECIMAL(14,2) NOT NULL,
+    Scheduled_Date DATE NOT NULL,
+    Remarks VARCHAR(255) DEFAULT NULL,
+    Status VARCHAR(20) DEFAULT 'Pending',
+    Cancellation_Date DATETIME DEFAULT NULL,
+    Executed_Date DATETIME DEFAULT NULL,
+    Created_At DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX ix_scheduled_status_date (Status, Scheduled_Date),
+    INDEX ix_scheduled_customer (Customer_ID)
+);

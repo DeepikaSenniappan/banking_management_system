@@ -68,6 +68,11 @@ SCHEMA = {
         Reference_Number VARCHAR(100) NULL, User_Action VARCHAR(100) NULL, Record_ID VARCHAR(100) NULL, Remarks VARCHAR(255) NULL,
         Previous_Value TEXT NULL, Updated_Value TEXT NULL,
         Action_DateTime DATETIME DEFAULT CURRENT_TIMESTAMP""",
+    "Scheduled_Transaction": """Schedule_ID BIGINT AUTO_INCREMENT PRIMARY KEY, Customer_ID BIGINT NOT NULL,
+        Account_Number VARCHAR(30) NOT NULL, Transaction_Type VARCHAR(20) NOT NULL,
+        Beneficiary_Account VARCHAR(30) NULL, Amount DECIMAL(14,2) NOT NULL,
+        Scheduled_Date DATE NOT NULL, Remarks VARCHAR(255) NULL, Status VARCHAR(20) DEFAULT 'Pending',
+        Cancellation_Date DATETIME NULL, Executed_Date DATETIME NULL, Created_At DATETIME DEFAULT CURRENT_TIMESTAMP""",
 }
 
 
@@ -116,6 +121,8 @@ def ensure_schema(connection):
             ("Beneficiary", "ux_beneficiary_customer_account", "Customer_ID, Beneficiary_Account_Number"),
             ("Branch", "ux_branch_name", "Branch_Name"), ("Branch", "ux_branch_ifsc", "IFSC_Code"),
             ("Loan", "ux_loan_ref", "Loan_Reference_Number"), ("Fixed_Deposit", "ux_fd_ref", "FD_Reference_Number"),
+            ("Scheduled_Transaction", "ix_scheduled_status_date", "Status, Scheduled_Date"),
+            ("Scheduled_Transaction", "ix_scheduled_customer", "Customer_ID"),
         ]
         for table, index, cols in indexes:
             cursor.execute(f"SHOW INDEX FROM `{table}` WHERE Key_name=%s", (index,))
